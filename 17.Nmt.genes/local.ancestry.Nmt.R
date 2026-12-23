@@ -12,6 +12,21 @@ library(dplyr)
 ########               all ANCESTRY_HMM               #######
 #############################################################
 
+#all.ancestry_hmm.intervals <- read.table("../10.local.ancestry/all.ancestry_hmm.intervals.95.BC2.bed", sep = "\t", col.names = c("id", "chr", "start", "end", "state"))
+#all.ancestry_hmm.intervals <- all.ancestry_hmm.intervals[all.ancestry_hmm.intervals$chr %in% unique(all.ancestry_hmm.intervals$chr)[1:27],]
+#all.ancestry_hmm.intervals[all.ancestry_hmm.intervals$state=="0","state"] <- "old,old"
+#all.ancestry_hmm.intervals[all.ancestry_hmm.intervals$state=="1","state"] <- "gap,old"
+#all.ancestry_hmm.intervals[all.ancestry_hmm.intervals$state=="2","state"] <- "gap,gap"
+#unique(all.ancestry_hmm.intervals$state)
+
+##    TEMP
+bc <- read.table("../10.local.ancestry/BC_discordant.all.intervals.shapeit5.bed", sep = "\t", col.names = c("id", "chr", "start", "end", "state"))
+seak <- read.table("../10.local.ancestry/SEAK_discordant.all.intervals.shapeit5.bed", sep = "\t", col.names = c("id", "chr", "start", "end", "state"))
+bc$pop <- "BC"
+seak$pop <- "SEAK"
+all.ancestry_hmm.intervals <- rbind(bc, seak)
+##    TEMP
+
 all.ancestry_hmm.intervals <- read.table("../10.local.ancestry/all.ancestry_hmm.intervals.AIMS10.95.CLGAr.bed", sep = "\t", col.names = c("id", "chr", "start", "end", "state"))
 all.ancestry_hmm.intervals <- all.ancestry_hmm.intervals[all.ancestry_hmm.intervals$chr %in% unique(all.ancestry_hmm.intervals$chr)[1:27],]
 
@@ -30,7 +45,7 @@ all.lai.ancestry_hmm <- ggplot(all.ancestry_hmm.intervals, aes(xmin = start, xma
     legend.position = "none"
   ) 
 all.lai.ancestry_hmm
-ggsave("all.local.ancestry.ancestry_hmm.95.png", all.lai.ancestry_hmm, width = 26, height = 14)
+#ggsave("all.local.ancestry.ancestry_hmm.95.png", all.lai.ancestry_hmm, width = 26, height = 14)
 
 BC.inds <- c("FN3758", "FN3762", "FN3788", "FN3789", "FN3790", "FN3791", "FN3819", "FN3835", "FN3836", "FN3837", "FN3867", "FN3878", "FN3879", "FN3880")
 SEAK.inds <- c("FN505", "FN506", "FN534", "FN547", "FN550", "FN572", "FN602", "FN603", "FN605", "FN608", "UAM50293", "UAM50296")
@@ -55,7 +70,7 @@ lai.26.ancestry_hmm <- ggplot(all.ancestry_hmm.intervals[all.ancestry_hmm.interv
     legend.position = "none"
   ) 
 lai.26.ancestry_hmm
-ggsave("all.local.ancestry.ancestry_hmm.95.png", all.lai.ancestry_hmm, width = 26, height = 14)
+#ggsave("all.local.ancestry.ancestry_hmm.95.png", all.lai.ancestry_hmm, width = 26, height = 14)
 
 
 # total bp assigned per ind
@@ -141,7 +156,7 @@ Nmt.genes.ancestry <- ggplot(all_trimmed, aes(xmin = start, xmax = end, y = id, 
     axis.text.x = element_text(angle = 45, hjust = 1)
   ) 
 Nmt.genes.ancestry
-#ggsave("Nmt.genes.ancestry.95.BC2.png", Nmt.genes.ancestry, width = 50, height = 120, limitsize = F)
+ggsave("Nmt.genes.ancestry.95.BC2.png", Nmt.genes.ancestry, width = 50, height = 120, limitsize = F)
 
 
 
@@ -192,16 +207,20 @@ Nmt.genes.ancestry.with.buffer <- ggplot(with_buffer_trimmed, aes(xmin = start, 
     axis.text.x = element_text(angle = 45, hjust = 1)
   ) 
 Nmt.genes.ancestry.with.buffer
-#ggsave("Nmt.genes.ancestry.with.buffer.95.BC2.png", Nmt.genes.ancestry.with.buffer, width = 50, height = 120, limitsize = F)
+ggsave("Nmt.genes.ancestry.with.buffer.95.BC2.png", Nmt.genes.ancestry.with.buffer, width = 50, height = 120, limitsize = F)
+
+
+
+
 
 
 
 
 
 #################################################
-
-
-# Code written with the assistance of ChatGPT
+?binom.test
+binom.test(6,28,p = 0.0783128)
+binom.test(2,24,p = 0.01420663)
 
 
 # Calculate percent rutilus ancestry in each population at each Nmt gene
@@ -825,7 +844,8 @@ Nmt_percent_rut_pops$type <- "Nmt_gene"
 all_percent_rut_pops <- windows_percent_rut_pops
 colnames(all_percent_rut_pops) <- colnames(Nmt_percent_rut_pops)
 all_percent_rut_pops <- rbind(all_percent_rut_pops, Nmt_percent_rut_pops)
-
+write.table(all_percent_rut_pops, "all_percent_rut_pops.txt", col.names = T, row.names = F, sep = "\t", quote = F)
+read.table("all_percent_rut_pops.txt", header = T, sep = "\t")
 # Max r for Nmt_gene
 max(Nmt_percent_rut_pops$r)
 
@@ -1056,3 +1076,171 @@ density_by_type_zoom <- ggplot(all_percent_rut_pops, aes(x = perc_rut)) +
   coord_cartesian(xlim = c(0.4, 1.05), ylim = c(-0.25, 0.25))
 density_by_type_zoom
 ggsave(filename = "density_by_type_zoom.pdf", density_by_type_zoom, width = 4, height = 1)
+
+
+
+
+
+###############################################################################
+
+# make genes all caps
+Nmt.genes.bed <- Nmt.genes.bed[,-7]
+Nmt.genes.bed$gene_caps <- toupper(Nmt.genes.bed$gene)
+Nmt.genes.bed[Nmt.genes.bed$gene_caps == "KARS", "gene_caps"] <- "KARS1"
+# read in list of nmt interacting genes
+Nmt.interacting <- read.table("Kuster_etal_Nmt_interacting_genes.csv", sep = ",", header = T)
+# nmt-interacting not annotated in ref
+Nmt.interacting$Gene_symbol[!Nmt.interacting$Gene_symbol %in% Nmt.genes.bed$gene_caps]
+# add classifications
+Nmt.genes.bed$type <- NA
+Nmt.genes.bed[Nmt.genes.bed$gene_caps %in% Nmt.interacting$Gene_symbol, "type"] <- "interacting n-mt"
+sum(Nmt.genes.bed$type=="interacting n-mt", na.rm = T)
+Nmt.genes.bed[is.na(Nmt.genes.bed$type), "type"] <- "non-interacting n-mt"
+
+# read in all genes bed
+all.genes.bed <- read.table("protein.coding.genes.chrnames.bed", col.names = c("gene", "chr", "start", "end"), sep = "\t")
+# make unique
+all.genes.bed$v <- 0
+for (i in 1:nrow(all.genes.bed)) {
+  j <- all.genes.bed$gene[i]
+  k <- max(all.genes.bed[all.genes.bed$gene == j,]$v)
+  all.genes.bed[i, "v"] <- k+1
+}
+all.genes.bed$gene_unique <- paste0(all.genes.bed$gene, " (", all.genes.bed$chr, ") ", all.genes.bed$v)
+# make uppercase
+all.genes.bed$gene_caps <- toupper(all.genes.bed$gene)
+all.genes.bed[all.genes.bed$gene_caps=="KARS", "gene_caps"] <- "KARS1"
+
+
+# make new dataframe
+non.genes.bed <- data.frame(matrix(ncol=8, nrow=0))
+
+################### KARS KARS1 issue
+
+# if gene not already classified as Nmt, add it as non-Nmt
+for (i in 1:nrow(all.genes.bed)) {
+  gene <- all.genes.bed[i,]$gene_caps
+  if (!gene %in% Nmt.genes.bed$gene_caps) {
+    newline <- cbind(all.genes.bed[i,], "non-n-mt")
+    colnames(newline) <- c(colnames(newline)[-8], "type")
+    non.genes.bed <- rbind(non.genes.bed, newline)
+  }
+}
+genes.classified <- rbind(Nmt.genes.bed, non.genes.bed)
+
+write.table(file = "interacting_nmt.bed", genes.classified[genes.classified$type == "interacting n-mt", c(2,3,4)], col.names = F, row.names = F, sep = "\t", quote = F)
+write.table(file = "non-interacting_nmt.bed", genes.classified[genes.classified$type == "non-interacting n-mt", c(2,3,4)], col.names = F, row.names = F, sep = "\t", quote = F)
+write.table(file = "non_nmt.bed", genes.classified[genes.classified$type == "non-n-mt", c(2,3,4)], col.names = F, row.names = F, sep = "\t", quote = F)
+
+
+windows <- all_percent_rut_pops[all_percent_rut_pops$type == "window",]
+
+
+windows$has_gene <- as.integer(mapply(
+  function(ch, s, e) any(non.genes.bed$chr == ch & non.genes.bed$start <= e & non.genes.bed$end >= s),
+  as.character(windows$chr), windows$start, windows$end
+))
+
+mean(windows$has_gene)
+
+SEAK_window_with_gene_perc_rut <- windows[windows$pop == "SEAK" & windows$has_gene == 1,]$perc_rut
+BC_window_with_gene_perc_rut <- windows[windows$pop == "BC" & windows$has_gene == 1,]$perc_rut
+
+
+mean(SEAK_Nmt_perc_rut, na.rm = T)
+mean(SEAK_window_with_gene_perc_rut, na.rm = T)
+mean(BC_Nmt_perc_rut, na.rm = T)
+mean(BC_window_with_gene_perc_rut, na.rm = T)
+
+ks.test(BC_Nmt_perc_rut, BC_window_perc_rut)
+ks.test(BC_Nmt_perc_rut, BC_window_with_gene_perc_rut)
+
+ks.test(SEAK_Nmt_perc_rut, SEAK_window_perc_rut)
+ks.test(SEAK_Nmt_perc_rut, SEAK_window_with_gene_perc_rut)
+
+Nmt_percent_rut_pops2 <- Nmt_percent_rut_pops
+Nmt_percent_rut_pops2$has_gene <- 0
+windows_with_genes_plus_Nmt <- rbind(windows[windows$has_gene == 1,], Nmt_percent_rut_pops2)
+
+
+
+
+density_by_type2 <- ggplot(windows_with_genes_plus_Nmt, aes(x = perc_rut)) +
+  
+  ## window (positive)
+  geom_histogram(
+    data = subset(windows_with_genes_plus_Nmt, type == "window"),
+    aes(y = after_stat(density)),
+    binwidth = 0.04,
+    fill = "grey70",
+    color = NA,
+    alpha = 1
+  ) +
+  
+  ## nmt_gene (negative)
+  geom_histogram(
+    data = subset(windows_with_genes_plus_Nmt, type == "Nmt_gene"),
+    aes(y = -after_stat(density)),
+    binwidth = 0.04,
+    fill = "red3",
+    color = NA,
+    alpha = 1
+  ) +
+  
+  facet_wrap(~ pop, scales = "free_y") +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "black") +
+  scale_y_continuous(labels = abs) +
+  xlab("proportion rutilus ancestry") +
+  ylab("Density (%)") +
+  theme_bw() +
+  theme(
+    legend.position = "none",
+    panel.grid = element_blank()
+  ) 
+density_by_type
+ggsave(filename = "density_by_type_2.pdf", density_by_type2, width = 8, height = 4)
+
+
+
+density_by_type_zoom2 <- ggplot(windows_with_genes_plus_Nmt, aes(x = perc_rut)) +
+  
+  ## window (positive)
+  geom_histogram(
+    data = subset(windows_with_genes_plus_Nmt, type == "window"),
+    aes(y = after_stat(density)),
+    binwidth = 0.04,
+    fill = "gray70",
+    color = NA,
+    alpha = 1
+  ) +
+  
+  ## nmt_gene (negative)
+  geom_histogram(
+    data = subset(windows_with_genes_plus_Nmt, type == "Nmt_gene"),
+    aes(y = -after_stat(density)),
+    binwidth = 0.04,
+    fill = "red3",
+    color = NA,
+    alpha = 1
+  ) +
+  
+  facet_wrap(~ pop, scales = "free_y") +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "black") +
+  scale_y_continuous(labels = abs, breaks = c(-0.2,0,0.2)) +
+  #xlab("proportion rutilus ancestry") +
+  #ylab("Density (%)") +
+  theme_bw() +
+  theme(
+    legend.position = "none",
+    axis.title.x = element_blank(),
+    axis.title.y = element_blank(),
+    strip.text = element_blank(),
+    panel.grid = element_blank()
+  ) +
+  coord_cartesian(xlim = c(0.4, 1.05), ylim = c(-0.25, 0.25))
+density_by_type_zoom2
+ggsave(filename = "density_by_type_zoom_2.pdf", density_by_type_zoom2, width = 4, height = 1)
+
+
+
+
